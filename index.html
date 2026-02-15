@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Report Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #6366f1;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin: 30px 0;
+            padding: 24px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+        }
+        .section h3 {
+            color: #6366f1;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin: 15px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #334155;
+        }
+        input[type="number"], input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        input:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background: #4f46e5;
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 24px;
+            background: #f8fafc;
+            border-radius: 12px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result h3 {
+            color: #6366f1;
+            margin-bottom: 16px;
+        }
+        .result-item {
+            padding: 12px;
+            margin: 8px 0;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #6366f1;
+        }
+        .error {
+            background: #fee2e2;
+            border-left-color: #dc2626;
+            color: #991b1b;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        .loading.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Medical Report Analyzer</h1>
+        
+        <div class="section">
+            <h3>✍️ Manual Entry</h3>
+            <form id="manual-form">
+                <div class="form-group">
+                    <label>Hemoglobin (g/dL):</label>
+                    <input type="number" id="hemoglobin" step="0.1" value="10.5" required>
+                </div>
+                <div class="form-group">
+                    <label>Blood Sugar (mg/dL):</label>
+                    <input type="number" id="blood_sugar" step="0.1" value="165" required>
+                </div>
+                <div class="form-group">
+                    <label>Cholesterol (mg/dL):</label>
+                    <input type="number" id="cholesterol" step="0.1" value="260" required>
+                </div>
+                <button type="submit" class="btn">Analyze Values</button>
+            </form>
+        </div>
+        
+        <div class="section">
+            <h3>📄 File Upload</h3>
+            <form id="upload-form">
+                <div class="form-group">
+                    <label>Select Medical Report (PDF/TXT):</label>
+                    <input type="file" id="file-input" accept=".pdf,.txt" required>
+                </div>
+                <button type="submit" class="btn">Analyze File</button>
+            </form>
+        </div>
+        
+        <div id="loading" class="loading">
+            <p>⏳ Analyzing... Please wait...</p>
+        </div>
+        
+        <div id="result" class="result">
+            <h3>📊 Analysis Results:</h3>
+            <div id="result-content"></div>
+        </div>
+    </div>
+    
+    <script>
+        // CHANGE THIS TO YOUR DEPLOYED BACKEND URL
+        const API_URL = 'https://mra-1-pf9k.onrender.com/';  // ← Change after deployment!
+        
+        document.getElementById('manual-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const text = `Hemoglobin: ${document.getElementById('hemoglobin').value}\nBlood Sugar: ${document.getElementById('blood_sugar').value}\nCholesterol: ${document.getElementById('cholesterol').value}`;
+            
+            const formData = new FormData();
+            formData.append('text', text);
+            
+            sendAnalysis(formData);
+        });
+        
+        document.getElementById('upload-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('file-input');
+            if (!fileInput.files || !fileInput.files[0]) {
+                alert('Please select a file!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            sendAnalysis(formData);
+        });
+        
+        function sendAnalysis(formData) {
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            
+            fetch(`${API_URL}/analyze`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loading').classList.remove('show');
+                
+                if (data.error) {
+                    document.getElementById('result-content').innerHTML = `
+                        <div class="result-item error">
+                            <strong>Error:</strong> ${data.error}
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('result-content').innerHTML = `
+                        <div class="result-item"><strong>Risk Level:</strong> ${data.risk_level}</div>
+                        <div class="result-item"><strong>Risk Score:</strong> ${data.risk_score}/100</div>
+                        <div class="result-item"><strong>Hemoglobin:</strong> ${data.values.hemoglobin || 'N/A'} g/dL</div>
+                        <div class="result-item"><strong>Blood Sugar:</strong> ${data.values.blood_sugar || 'N/A'} mg/dL</div>
+                        <div class="result-item"><strong>Cholesterol:</strong> ${data.values.cholesterol || 'N/A'} mg/dL</div>
+                        <div class="result-item"><strong>Explanation:</strong> ${data.explanation}</div>
+                    `;
+                }
+                
+                document.getElementById('result').classList.add('show');
+            })
+            .catch(error => {
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('result-content').innerHTML = `
+                    <div class="result-item error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+                document.getElementById('result').classList.add('show');
+            });
+        }
+    </script>
+</body>
+</html>
